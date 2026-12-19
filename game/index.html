@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Croatia adventure: playable build</title>
+<meta name="claude:search" content="An unfinished 3D open-world adventure game set on Visovac lake in Krka, Croatia. The player walks, drives a car, rides a motorcycle, paddles a canoe and steers a motorboat to an island monastery, solves a Glagolitic letter puzzle, races a canoe down river cascades through slalom gates against three rivals, then explores the Skradinski buk waterfalls on a boardwalk, works three sluice gates in the right order and finds a bronze seal in a grotto, then travels to Split to explore Diocletian's Palace, its four gates, the Peristyle, the Riva promenade and the statue of Grgur Ninski. Low-poly third-person look with a minimap and objective card; a browser game prototype, also called a vertical slice or tech demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Glagolitic&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe3ee; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #f6f1e4; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  [hidden] { display: none !important; }
+  .card { background: rgba(24, 30, 34, .72); border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; backdrop-filter: blur(6px); }
+  #obj { position: fixed; top: 16px; left: 16px; max-width: 330px; padding: 12px 14px; }
+  #obj small { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #ffc65a; }
+  #objText { margin-top: 2px; }
+  #dist { color: #ffc65a; font-variant-numeric: tabular-nums; }
+  #letters { font-family: "Noto Sans Glagolitic", system-ui, sans-serif; color: #e8d9b0; font-size: 14px; margin-top: 4px; }
+  #map { position: fixed; right: 16px; bottom: 16px; width: 176px; height: 176px; border-radius: 50%; border: 3px solid rgba(24, 30, 34, .8); box-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
+  #speed { position: fixed; right: 16px; bottom: 206px; padding: 6px 12px; font-size: 20px; font-variant-numeric: tabular-nums; }
+  #prompt { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); padding: 8px 14px; white-space: nowrap; }
+  #prompt b, kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin-right: 6px; text-align: center; background: #f6f1e4; color: #1c2226; border-radius: 4px; font: 600 13px/1.6 system-ui, sans-serif; }
+  #sub { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: min(680px, calc(100vw - 440px)); padding: 10px 16px; text-align: center; }
+  #help { position: fixed; left: 16px; bottom: 16px; padding: 8px 12px; font-size: 12px; color: #d9d4c6; max-width: 190px; }
+  .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(14, 22, 28, .55); }
+  .panel { width: min(560px, calc(100vw - 32px)); padding: 26px 30px; box-sizing: border-box; }
+  h1 { margin: 0; font: 600 44px/1 Georgia, "Times New Roman", serif; letter-spacing: .12em; }
+  h2 { margin: 18px 0 6px; font: 600 20px/1.2 Georgia, serif; }
+  .tag { margin: 6px 0 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #ffc65a; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 12px 0 20px; font-size: 14px; }
+  .keys span:nth-child(odd) { white-space: nowrap; }
+  kbd { margin-right: 3px; }
+  button { font: 600 15px system-ui, sans-serif; padding: 10px 18px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: transparent; color: #f6f1e4; cursor: pointer; }
+  button.primary { background: #c8402f; border-color: #c8402f; }
+  button:hover { filter: brightness(1.12); }
+  .rings { display: flex; gap: 12px; margin: 16px 0; }
+  .ring { width: 78px; height: 78px; font: 40px "Noto Sans Glagolitic", serif; background: #e9dfc6; color: #5a2416; border: 0; border-radius: 50%; padding: 0; }
+  #known { font-family: "Noto Sans Glagolitic", system-ui, sans-serif; color: #e8d9b0; }
+  #puzzleMsg { min-height: 1.4em; color: #ffb09c; }
+  #fade { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #0e1418; color: #f3ead2; font: 700 72px/1 Georgia, serif; letter-spacing: .08em; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  #fade.on { opacity: 1; }
+  #stam { width: 120px; height: 6px; margin: 4px 0 2px; background: rgba(255, 255, 255, .18); border-radius: 3px; overflow: hidden; }
+  #stamFill { height: 100%; width: 100%; background: #ffc65a; }
+  #race { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 22px; padding: 8px 18px; text-align: center; }
+  #race small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #ffc65a; }
+  #race b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  #count { position: fixed; inset: 0; display: grid; place-items: center; font: 700 140px/1 Georgia, serif; color: #fff; text-shadow: 0 4px 24px rgba(0, 0, 0, .5); pointer-events: none; }
+  #flash { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); padding: 6px 16px; font-weight: 600; color: #ffc65a; }
+  .board { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; margin: 14px 0 20px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="obj" class="card"><small id="objTitle">The Silent Island</small><div id="objText"></div><div id="dist"></div><div id="letters"></div></div>
+  <div id="help" class="card">Z / C turn the camera. Drag or click the view to look around. M mutes the sound.<b id="muted" hidden> Sound is off.</b></div>
+  <div id="prompt" class="card" hidden></div>
+  <div id="sub" class="card" hidden></div>
+  <div id="speed" class="card" hidden><span id="speedText"></span><div id="stam" hidden><div id="stamFill"></div></div></div>
+  <div id="race" class="card" hidden><div><small>Time</small><b id="rTime"></b></div><div><small>Place</small><b id="rPlace"></b></div><div><small>Gates</small><b id="rGates"></b></div></div>
+  <div id="count" hidden></div>
+  <div id="flash" class="card" hidden></div>
+  <canvas id="map" width="176" height="176"></canvas>
+</div>
+
+<div id="start" class="overlay">
+  <div class="panel card">
+    <h1>KAIROS</h1>
+    <p class="tag">Working title · Krka and Split v0.5 · unfinished</p>
+    <h2>Mission 1: The Silent Island</h2>
+    <p>Someone tried to break into the library of the Visovac monastery. Get down to the lake, cross to the island and find out what they were after.</p>
+    <div class="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Move, drive, steer, paddle</span>
+      <span><kbd>Shift</kbd></span><span>Run, or power stroke in the canoe (uses stamina)</span>
+      <span><kbd>Space</kbd></span><span>Jump, or handbrake</span>
+      <span><kbd>E</kbd></span><span>Get in or out, read, examine</span>
+      <span><kbd>Z</kbd><kbd>C</kbd> or mouse</span><span>Turn the camera</span>
+      <span><kbd>M</kbd></span><span>Sound on or off</span>
+    </div>
+    <button id="btnMission" class="primary">Start mission</button>
+    <button id="btnRace">Canoe race</button>
+    <button id="btnBuk">Skradinski buk</button>
+    <button id="btnSplit">Split</button>
+    <button id="btnFree">Free roam</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+
+<div id="results" class="overlay" hidden>
+  <div class="panel card">
+    <p class="tag">Buk Run · Kanu Klub Krka</p>
+    <h2 id="resTitle"></h2>
+    <p id="resLine"></p>
+    <div id="resBoard" class="board"></div>
+    <button id="resAgain" class="primary">Race again</button>
+    <button id="resStay">Go ashore here</button>
+    <button id="resBack">Back to the lake</button>
+  </div>
+</div>
+
+<div id="puzzle" class="overlay" hidden>
+  <div class="panel card">
+    <h2>The library lock</h2>
+    <p>Three bronze rings carry Glagolitic letters. A note in the margin of the door frame reads: <i>"Name the place where the river falls."</i></p>
+    <p>Nika: "Locals just call the great waterfall downstream <i>the buk</i>."</p>
+    <p>Letters you know: <span id="known"></span></p>
+    <div class="rings"><button class="ring"></button><button class="ring"></button><button class="ring"></button></div>
+    <p id="puzzleMsg"></p>
+    <button id="tryLock" class="primary">Turn the lock</button>
+    <button id="leaveLock">Step back</button>
+  </div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
