@@ -458,7 +458,7 @@ export function buildWorld(scene) {
   waterMeshes(scene, wu);
 
   return {
-    sunDir,
+    sunDir, lights: { hemi, sun },
     // water for another zone: same shader and clock, its own depth map (rect = x0, z0, 1/width, 1/depth)
     water: (rect, depthTex) => new THREE.ShaderMaterial({ uniforms: { ...wu, rect: { value: rect }, tDepth: { value: depthTex } }, vertexShader: WATER_VS, fragmentShader: WATER_FS, transparent: true, fog: true }),
     update(t, focus, camPos) {

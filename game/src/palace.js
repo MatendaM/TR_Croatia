@@ -2,6 +2,7 @@
 // LOCAL coordinates: u = east, v = south, y = up. World x = ox + u, world z = oz + v.
 import * as THREE from 'three';
 import { colliders, rng } from './world.js';
+import { buildCellars, CELLAR } from './cellars.js';
 
 const PI = Math.PI;
 const col = h => new THREE.Color(h);
@@ -150,6 +151,7 @@ class Bucket {
     if (g !== geo) g.dispose();
     geo.dispose();
   }
+  cut(n) { this.p.length = this.n.length = this.c.length = n * 3; this.uv.length = n * 2; }      // drop every vertex after the first n
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -471,13 +473,15 @@ export function buildPalace(scene, ox, oz, gy) {
 
   // ------------------------------------------------------------ cellar passage
   {
-    stone.box(-4, -3, 0, 5, -33, 17.8, WHITE);
+    const door = [{ c: CELLAR.door, w: 3, h: 3.9 }];                  // the way into the cellars (cellars.js)
+    stone.addGeo(placeWall(extrude(wallShape(-33, 17.8, 5, door), 1), false, -4, -3), WHITE, 0.5, 0.5);
     stone.box(3, 4, 0, 5, -33, 17.8, WHITE);
     const s = new THREE.Shape();
     s.moveTo(4, 0); s.absarc(0, 0, 4, 0, PI, false); s.lineTo(-3, 0); s.absarc(0, 0, 3, PI, 0, true);
     const g = extrude(s, 50.8, 16); g.translate(0, 5, -33);
     stone.addGeo(g, WHITE, 0.5, 0.5);
-    boxW(-4, -3, -33, 17.8); boxW(3, 4, -33, 17.8);
+    for (const [a, b] of segments(-33, 17.8, door, 0)) boxW(-4, -3, a, b);
+    boxW(3, 4, -33, 17.8);
   }
 
   // ------------------------------------------------------------ Temple of Jupiter
@@ -654,7 +658,15 @@ export function buildPalace(scene, ox, oz, gy) {
         let w = 6 + R() * 7; if (bx1 - x - w < 5.5) w = bx1 - x;
         let ok = false;
         for (let t = 0; t < 4 && w >= 5; t++) { if (!hits(x, x + w, z, z + d)) { ok = true; break; } w -= 1.8; }
-        if (ok) { if (R() > 0.06) addHouse(x, x + w, z, z + d); x += w + 0.25; }
+        if (ok) {
+          if (R() > 0.06) {
+            // a house that would stand on the cellars is rolled as before and then taken out again, so every other house keeps its look
+            const C = CELLAR, gone = x < C.u1 && x + w > C.u0 && z < C.v1 && z + d > C.v0, bks = [stone, roof, plain], n = bks.map(b => b.p.length / 3), nc = colliders.length, nf = footprints.length;
+            addHouse(x, x + w, z, z + d);
+            if (gone) { bks.forEach((b, i) => b.cut(n[i])); colliders.length = nc; footprints.length = nf; }
+          }
+          x += w + 0.25;
+        }
         else x += 1.5;
       }
       z += d + 0.25;
@@ -667,6 +679,7 @@ export function buildPalace(scene, ox, oz, gy) {
   // ------------------------------------------------------------ assemble
   const grp = new THREE.Group(); grp.name = 'palace';
   grp.position.set(ox, gy, oz);
+  const cellars = buildCellars({ grp, ox, oz, gy, stone, pave, plain, tex, boxW, circW, foot, wallShape, extrude, placeWall, segments, archGeo, placeFlat, cyl });
   const add = (bk, mat, cast, recv) => {
     if (!bk.p.length) return;
     const m = new THREE.Mesh(bk.build(), mat); m.castShadow = cast; m.receiveShadow = recv; grp.add(m);
@@ -681,8 +694,9 @@ export function buildPalace(scene, ox, oz, gy) {
 
   const P = (u, v) => ({ x: ox + u, z: oz + v });
   return {
-    footprints,
+    footprints, cellars,
     points: {
+      ...cellars.points,
       golden: P(0, V0 + WT / 2), silver: P(U1 - WT / 2, -88), iron: P(U0 + WT / 2, -88), bronze: P(0, V1 - WT / 2),
       peristyle: P(0, -66), vestibule: P(0, -40), sphinx: P(9.5, -56), cathedral: P(CX, CZ), tower: P(19, -58),
     },

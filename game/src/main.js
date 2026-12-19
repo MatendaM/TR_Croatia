@@ -191,13 +191,13 @@ function sound(dt, ride, p, inp) {
     if (ride.bumped > snd.bump + 0.05) audio.play('bump');
     snd.stroke = ride.stroke; snd.bump = ride.bumped;
   }
-  const sd = Math.max(0, shoreDist(p.x, p.z)), near = clamp(1 - sd / 45, 0, 1), end = BUK.top + BUK.step * BUK.n;
+  const sd = Math.max(0, shoreDist(p.x, p.z)), near = clamp(1 - sd / 45, 0, 1), end = BUK.top + BUK.step * BUK.n, open = 1 - 0.9 * split.cellars.dark;   // stone overhead shuts the town out
   let rush = p.z > 960 && p.z < BUK.top ? 0.2 : 0;                    // the river always murmurs; each cascade roars as you near it
   for (let i = 0; i < 8; i++) rush = Math.max(rush, 1 - Math.abs(p.z - CHUTES[i][0]) / 60);
   snd.rapids += (rush * near - snd.rapids) * Math.min(1, dt * 2);
   const falls = clamp(1 - Math.max(0, BUK.top - p.z, p.z - end) / 220, 0, 1) ** 2 * clamp(1 - sd / 160, 0, 1);
   audio.update(dt, { mode: ride ? ride.type : 'foot', speed: ride ? Math.abs(ride.speed) : 0, throttle: inp.fwd ? 1 : 0,
-    water: near * (1 - 0.5 * snd.rapids) * (1 - 0.6 * falls), rapids: snd.rapids, falls, nature: (1 - 0.75 * falls) * (1 - 0.5 * snd.rapids) * (ride && ride.spec.land ? 0.5 : 1) });
+    water: near * (1 - 0.5 * snd.rapids) * (1 - 0.6 * falls) * open, rapids: snd.rapids, falls, nature: (1 - 0.75 * falls) * (1 - 0.5 * snd.rapids) * (ride && ride.spec.land ? 0.5 : 1) * open });
 }
 
 // ---------- loop ----------
@@ -219,7 +219,7 @@ function frame() {
   }
   const ride = game.ride, p = ride || player, heading = ride ? ride.heading : player.facing;
   if (started) sound(dt, ride, p, inp);
-  split.update(p.x);
+  split.update(p.x, p, dt * (game.speed || 1), time, cam.yaw);
 
   if (started) {
     mission.update(p, !ride); ui.tick(time);
@@ -248,6 +248,7 @@ function frame() {
     if (insideBuilding(x, z, 0.5)) { want.lerpVectors(focus, want, Math.max(0.1, s - 0.12)); break; }
   }
   want.y = Math.max(want.y, heightAt(want.x, want.z) + 0.6, waterLevel(want.z) + 0.5);
+  const roof = split.cellars.ceiling(p.x, p.z); if (roof !== null) want.y = Math.min(want.y, roof);
   if (first) { camera.position.copy(want); first = false; } else camera.position.lerp(want, 1 - Math.exp(-dt * 9));
   camera.lookAt(focus);
   world.update(time, focus, camera.position);

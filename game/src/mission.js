@@ -1,5 +1,7 @@
 // Mission 1, "The Silent Island": drive to the jetty, paddle to Visovac, learn three Glagolitic letters, open the library.
 // Mission 2, "The Seventeen Steps": land below the race, read the millstone, turn three sluices in order, take the seal.
+// Mission 3, "Where the Emperor Came Home": the four gates of the palace in Split, the golden toe, then the cellars:
+// light four braziers in the order of the sun, take the third seal, and see who else is following.
 import * as THREE from 'three';
 import { heightAt, waterLevel, ISLAND, QUAY, CLUB } from './world.js';
 
@@ -12,6 +14,7 @@ const DOOR = { x: 10.6, z: 10 }, LANDING = { x: -80, z: 10 };
 export const GLYPHS = ['Ⰰ', 'Ⰱ', 'Ⰲ', 'Ⰽ', 'Ⱁ', 'Ⱆ', 'Ⱄ'];
 export const ANSWER = 'ⰁⰖⰍ';
 const ORDER = [2, 0, 1];                                     // sluices Ⰲ, Ⰰ, Ⰱ: three, one, two
+const SUN = ['silver', 'bronze', 'iron', 'golden'];          // braziers: the sun rises east, stands south, sets west, sleeps north
 
 function glyphTexture(ch) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -25,8 +28,8 @@ function glyphTexture(ch) {
 }
 
 export function createMission(scene, ui, game) {
-  const m = { step: -2, found: 0, targets: [], letters: [], turned: 0 };
-  const buk = game.buk, sp = game.split.points;
+  const m = { step: -2, found: 0, targets: [], letters: [], turned: 0, lit: 0, fails: 0 };
+  const buk = game.buk, sp = game.split.points, cel = game.split.cellars, rival = game.split.rival;
   const GATES = [
     { id: 'golden', name: 'Golden Gate', say: ['The Golden Gate faced north, toward Salona, where Diocletian was born. It was the emperor\'s ceremonial entrance.', 'Low on the left pier, almost worn away: a keeper\'s mark, and an arrow.'] },
     { id: 'silver', name: 'Silver Gate', say: ['The Silver Gate opens east, onto the green market that has traded under these walls for centuries.', 'Behind a drainpipe: the same mark, the same arrow.'] },
@@ -42,7 +45,7 @@ export function createMission(scene, ui, game) {
     scene.add(g);
   }
   const beamMat = new THREE.MeshBasicMaterial({ color: 0xffc65a, transparent: true, opacity: 0.32, depthWrite: false, fog: false });
-  const beams = [0, 1, 2].map(() => { const b = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 70, 12, 1, true), beamMat); b.visible = false; scene.add(b); return b; });
+  const beams = [0, 1, 2, 3].map(() => { const b = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 70, 12, 1, true), beamMat); b.visible = false; scene.add(b); return b; });
   const setTargets = list => {
     m.targets = list;
     beams.forEach((b, i) => { const t = list[i]; b.visible = !!t; if (t) b.position.set(t.x, (t.y ?? Math.max(heightAt(t.x, t.z), waterLevel(t.z))) + 35, t.z); });
@@ -113,8 +116,42 @@ export function createMission(scene, ui, game) {
       ui.say(['All four arrows point the same way: north, out through the Golden Gate.',
         'There stands Grgur Ninski, the bishop of Nin who a thousand years ago defended the Slavic liturgy and its Glagolitic books. Ivan Meštrović cast him in bronze in 1929.']);
     } else if (step === 14) {
-      ui.objective('To be continued: the cellars of the palace. Explore Split, or take a car or the pasara.'); setTargets([]);
-      ui.say(['Everyone rubs the toe for luck. That is why it shines.', 'Under it, where no hand reaches: a keeper\'s mark, and an arrow pointing straight down. Not at the ground: under the palace.', 'The cellars. To be continued.']);
+      ui.objective('Go down to the cellars: the door is in the passage behind the Bronze Gate'); setTargets([sp.cellarDoor]);
+      ui.say(['Everyone rubs the toe for luck. That is why it shines.', 'Under it, where no hand reaches: a keeper\'s mark, and an arrow pointing straight down. Not at the ground: under the palace.',
+        'The cellars. A door opens off the passage between the Vestibule and the Bronze Gate.']);
+    } else if (step === 15) {
+      ui.objective('Find the carved sun at the far end of the long hall'); setTargets([sp.cellarLine]);
+      ui.say(['The cellars: vaulted halls that carried the emperor\'s apartments. The rooms above are gone, but they had the same plan as the halls below.',
+        'For centuries the people who lived overhead threw their rubbish down here. That is what kept these western halls whole.']);
+    } else if (step === 16) {
+      m.lit = 0; cel.douse(); ui.letters(['"It rises, it stands, it sets, it sleeps."']);
+      ui.objective('Light the four braziers in the order of the emperor\'s sun (0/4)'); setTargets(cel.braziers);
+      ui.say(['A sun is carved on the slab, and under it one line: "Follow the emperor\'s sun: it rises, it stands, it sets, it sleeps."',
+        'Four chambers open off this hall. In each one a bronze brazier stands under the emblem of a gate.']);
+    } else if (step === 17) {
+      cel.openNiche(); ui.letters([]); game.sfx?.('slab');
+      ui.objective('The slab with the carved sun has moved. See what was behind it'); setTargets([sp.cellarNiche]);
+      ui.say(['North, where the sun sleeps. Four flames burn, and at the end of the long hall stone grinds on stone.']);
+    } else if (step === 18) {
+      cel.takeSeal(); ui.letters(['Keeper seals  3 / 7']); game.audio?.music('seal');
+      ui.objective('Take the seal back out to the cellar passage'); setTargets([sp.cellarDoor]);
+      ui.say(['The third seal: a walled city with its gate open, and people walking out of it.',
+        'Salona. When their city fell in the seventh century, its people took shelter inside these walls. The seal says they carried the emperor\'s sarcophagus out with them.',
+        'On the back, one scratched line: "The fourth is knotted in stone, in the bishop\'s own town."',
+        'Knotted in stone: that is pleter, the stone interlace of the early Croatian dukes. And the bishop\'s own town is Nin. Grgur of Nin stood over the first arrow for a reason.']);
+    } else if (step === 19) {
+      rival.watch(); ui.objective('Someone is watching from the Bronze Gate. Follow him out to the Riva'); setTargets([sp.bronze]);
+      ui.say(['Someone stands at the end of the passage, in the light of the Bronze Gate. A dark red jacket: the red of porphyry.',
+        'He was watching the cellar door. Now he turns and goes out to the sea, and he does not look back.']);
+    } else if (step === 20) {
+      rival.depart(); game.sfx?.('speedboat'); ui.objective('Watch the dark speedboat leave the quay'); setTargets([]);
+      ui.say(['A dark speedboat with no name on its hull. It pulls away from the quay and turns for the open sea.',
+        'Porphyry: the purple stone that Rome kept for its emperors. Someone who wears its colour wants what the emperor left behind.',
+        'So I am not the only one who follows the seals. They let me do the finding, and they watched.']);
+    } else if (step === 21) {
+      game.vehicles.boat.locked = false;
+      ui.objective('Mission complete: the third Keeper seal. Explore Split, or travel back to the Krka from the signpost on the Riva.'); setTargets([]);
+      ui.say(['The boat is gone. The fourth seal waits in Nin, knotted in stone. To be continued.']);
     } else {
       ui.objective(step === -3 ? 'Canoe race: take the red canoe, paddle to the START banner and press R.' : 'Free roam: every vehicle is unlocked. The canoe race starts at the south end of the lake.');
       setTargets(step === -3 ? [{ x: CLUB.jetty.x1, z: CLUB.jetty.z + 44 }] : []); game.vehicles.boat.locked = false;
@@ -123,6 +160,7 @@ export function createMission(scene, ui, game) {
   m.start = mode => go(mode === 'mission' ? 0 : mode === 'race' ? -3 : mode === 'buk' ? 6 : mode === 'split' ? 10 : -1);
   m.arrived = to => { if (to === 'split' && (m.step === 9 || m.step === -1 || m.step === -3)) go(10); };
   m.raceFinished = () => { if (m.step === 4) go(5); };
+  m.go = go;                                                 // jump to a step from the console, for testing
 
   // p = where the hero is (on foot or in a vehicle)
   m.update = (p, onFoot) => {
@@ -131,6 +169,10 @@ export function createMission(scene, ui, game) {
     else if ((m.step === 5 || m.step === -1 || m.step === -3) && onFoot && near(p, buk.landing.x, buk.landing.z, 16)) go(6);
     else if (m.step === 10 && near(p, sp.bronze.x, sp.bronze.z, 7)) go(11);
     else if (m.step === 11 && near(p, sp.peristyle.x, sp.peristyle.z, 10)) go(12);
+    else if (m.step === 14 && cel.inside(p.x, p.z)) go(15);
+    else if (m.step === 18 && near(p, sp.cellarDoor.x, sp.cellarDoor.z, 2.6)) go(19);
+    else if (m.step === 19 && p.z > sp.bronze.z + 3) go(20);                  // out of the gate, on the Riva
+    else if (m.step === 20 && rival.state === 'gone') go(21);
   };
 
   // What E does here, if anything: { label, run }
@@ -164,6 +206,24 @@ export function createMission(scene, ui, game) {
         ui.say(q.say); ui.objective(`Find the keeper's mark at each of the four gates (${n}/4)`); setTargets(GATES.filter(k => !k.done).map(k => sp[k.id]));
       } };
     if (m.step === 13 && near(p, sp.toe.x, sp.toe.z, 8)) return { label: 'Rub the golden toe', run() { game.sfx?.('success'); go(14); } };
+    if (m.step === 15 && near(p, sp.cellarLine.x, sp.cellarLine.z, 4.5)) return { label: 'Read the carved line', run() { game.sfx?.('stone'); go(16); } };
+    if (m.step === 15 || m.step === 16) for (const b of cel.braziers) if (!b.lit && near(p, b.x, b.z, 3.2)) {
+      if (m.step === 15) return { label: `A cold bronze brazier, under the emblem of the ${b.name} Gate`, run() {}, passive: true };
+      return {
+        label: `Light the ${b.name} brazier`, run() {
+          if (b.id !== SUN[m.lit]) {
+            cel.douse(); m.lit = 0; m.fails++; game.sfx?.('jam');
+            ui.say(m.fails < 2 ? ['The flame gutters. A cold draught runs through the halls and every brazier goes dark. That was not the order of the sun.']
+              : ['Dark again. Think, Nika: what did the four gates say?', 'The Golden Gate faces north. The Silver Gate opens east. The Iron Gate opens west. The Bronze Gate faces south, to the sea.']);
+          } else {
+            cel.light(b.id); m.lit++; game.sfx?.('flame');
+            if (m.lit === 4) return go(17);
+            ui.say([`The oil catches, and the emblem of the ${b.name} Gate glows above the flame.`]);
+          }
+          ui.objective(`Light the four braziers in the order of the emperor's sun (${m.lit}/4)`); setTargets(cel.braziers.filter(q => !q.lit));
+        } };
+    }
+    if (m.step === 17 && near(p, sp.cellarNiche.x, sp.cellarNiche.z, 3.4)) return { label: 'Take the bronze seal', run: () => go(18) };
     return null;
   };
   return m;

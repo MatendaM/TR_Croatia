@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { zones, clamp, smooth, rng, fbm, groundMaterial } from './world.js';
 import { buildPalace } from './palace.js';
 import { buildRiva } from './riva.js';
+import { createRival } from './rival.js';
 
 export const SPLIT = { ox: 3600, oz: 0, gy: 1.6, hw: 650, hd: 550, cell: 5 };
 const { ox, oz, gy: GY, hw, hd, cell: CELL } = SPLIT;
@@ -125,10 +126,15 @@ export function createSplit(scene, world, kit) {
   ground(root); sea(root, world); plants(root, kit);
   const palace = buildPalace(root, ox, oz, GY), riva = buildRiva(root, ox, oz, GY);
   paintMap([...palace.footprints, ...riva.footprints], riva.roads || []);
+  const cellars = palace.cellars, rival = createRival(root, ox, oz, GY), { hemi, sun } = world.lights, fog = scene.fog;
+  cellars.env = { hemi, sun, fog, hemi0: hemi.intensity, sun0: sun.intensity, fog0: fog.color.clone(), dens0: fog.density };   // daylight, to dim inside and restore outside
   const at = (u, v) => ({ x: ox + u, z: oz + v, y: GY });
-  const split = { root, points: { ...riva.points, ...palace.points }, arrival: at(-22, 44), sign: at(-28, 52), car: at(111, -30), moto: at(-209, -30), boat: { x: ox - 50, z: oz + 68.4 } };
+  const split = { root, cellars, rival, points: { ...riva.points, ...palace.points }, arrival: at(-22, 44), sign: at(-28, 52), car: at(111, -30), moto: at(-209, -30), boat: { x: ox - 50, z: oz + 68.4 } };
   for (const p of Object.values(split.points)) p.y = GY;
   signpost(root, split.sign.x, GY, split.sign.z, 'Krka  ⟶', Math.PI);
-  split.update = px => { root.visible = px > ox - hw - 600; };          // nothing of Split is drawn while playing on the Krka
+  split.update = (px, p, dt, t, yaw) => {
+    root.visible = px > ox - hw - 600;                                  // nothing of Split is drawn while playing on the Krka
+    if (p) { cellars.update(p, dt, t, yaw); rival.update(dt, t, p); }
+  };
   return split;
 }

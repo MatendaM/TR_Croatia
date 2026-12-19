@@ -276,6 +276,19 @@ function setup(audio) {
       nz(t, 0.4, { src: 'pink', f1: 400, f2: 700, q: 4, g: 0.12, atk: 0.1, out: o });
       for (let i = 0; i < 5; i++) nz(t + 0.3 + i * 0.08, 0.025, { f1: 2500, q: 3, g: 0.45, out: o });
     },
+    flame: (o, t) => {
+      nz(t, 0.9, { src: 'pink', ft: 'lowpass', f1: 250, f2: 1700, g: 0.3, atk: 0.08, out: o });
+      tone(196, t + 0.05, 0.6, { type: 'triangle', f2: 294, g: 0.05, out: o });
+    },
+    slab: (o, t) => {
+      nz(t, 2.5, { src: 'brown', ft: 'lowpass', f1: 170, f2: 330, g: 0.6, atk: 0.3, out: o });
+      tone(55, t, 3, { type: 'sawtooth', f2: 46, lp: 160, g: 0.14, atk: 0.3, out: o });
+      nz(t + 3, 0.15, { src: 'brown', ft: 'lowpass', f1: 300, g: 0.5, out: o });
+    },
+    speedboat: (o, t) => {
+      tone(58, t, 7, { type: 'sawtooth', f2: 150, lp: 520, g: 0.16, atk: 0.5, out: o });
+      nz(t, 2.5, { src: 'pink', ft: 'lowpass', f1: 400, f2: 1300, g: 0.12, atk: 0.5, out: o });
+    },
     veil: (o, t) => nz(t, 2.5, { src: 'pink', ft: 'lowpass', f1: 2500, f2: 150, g: 0.4, atk: 0.1, out: o }),
     beep: (o, t) => tone(660, t, 0.15, { g: 0.25, atk: 0.01, out: o }),
     go: (o, t) => {

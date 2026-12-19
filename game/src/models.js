@@ -327,3 +327,88 @@ export function canoeModel(color = 0xc46a2b) {
   group.add(paddle);
   return { group, rider, paddle };
 }
+
+// ---------------------------------------------------------------- rival diver (Porphyry Circle field agent)
+const RV = {
+  jacket: std(0x5b1a2e, 0.65), pants: std(0x17181b, 0.85), boot: std(0x0c0c0d, 0.7), cap: std(0x14161a, 0.95),
+  beard: std(0x8d8d8a, 0.9), skin: std(0xc99a78, 0.7), shades: std(0x0a0a0c, 0.25, 0.3), belt: std(0x0f0f10, 0.6),
+};
+
+export function rivalModel() {
+  const group = new THREE.Group();
+  const t = new THREE.Group(); t.position.y = 1.0; group.add(t);   // torso pivot at the hips
+  t.add(
+    mesh(new THREE.CapsuleGeometry(0.2, 0.32, 6, 14).scale(1.4, 1, 0.82), RV.jacket, 0, 0.3, 0),               // wide chest, y 0.95..1.65
+    mesh(new THREE.SphereGeometry(0.12, 14, 10).scale(1.9, 0.9, 1.3), RV.pants, 0, 0.0, 0),
+    mesh(new THREE.CylinderGeometry(0.255, 0.25, 0.07, 14).scale(1, 1, 0.68), RV.belt, 0, 0.1, 0),
+    mesh(new THREE.TorusGeometry(0.11, 0.045, 8, 16).rotateX(Math.PI / 2), RV.jacket, 0, 0.6, -0.01),          // raised collar
+    mesh(new THREE.CylinderGeometry(0.058, 0.065, 0.1, 10), RV.skin, 0, 0.64, 0),
+    mesh(new THREE.SphereGeometry(0.112, 20, 14).scale(0.95, 1.12, 1.02), RV.skin, 0, 0.74, 0),                // head, y ~1.74
+    mesh(new THREE.SphereGeometry(0.118, 16, 10, 0, Math.PI * 2, 0.9, 1.0).scale(0.97, 0.8, 1.04), RV.beard, 0, 0.7, 0.012),
+    mesh(new THREE.SphereGeometry(0.016, 8, 6).scale(1, 1, 0.8), RV.skin, 0, 0.725, 0.113),
+    mesh(RB(0.205, 0.026, 0.03, 0.01, 2), RV.shades, 0, 0.752, 0.1),                                          // sunglasses bar
+    mesh(new THREE.SphereGeometry(0.124, 20, 12, 0, Math.PI * 2, 0, 1.75).scale(1, 1.1, 1.06), RV.cap, 0, 0.775, -0.005), // low watch cap
+    mesh(new THREE.TorusGeometry(0.122, 0.018, 6, 22).rotateX(Math.PI / 2), RV.cap, 0, 0.8, -0.003),
+  );
+  const leg = sx => {
+    const p = new THREE.Group(); p.position.set(sx, 1.0, 0);
+    p.add(
+      mesh(new THREE.CapsuleGeometry(0.093, 0.62, 4, 10), RV.pants, 0, -0.42, 0),
+      mesh(new THREE.CylinderGeometry(0.1, 0.105, 0.2, 10), RV.boot, 0, -0.84, 0),
+      mesh(RB(0.17, 0.12, 0.34, 0.05), RV.boot, 0, -0.94, 0.05),
+    );
+    group.add(p); return p;
+  };
+  const arm = sx => {
+    const p = new THREE.Group(); p.position.set(sx, 1.55, 0);
+    p.add(
+      mesh(new THREE.SphereGeometry(0.095, 10, 8), RV.jacket, 0, 0, 0),
+      mesh(new THREE.CapsuleGeometry(0.07, 0.4, 4, 10), RV.jacket, 0, -0.3, 0),
+      mesh(new THREE.SphereGeometry(0.06, 10, 8), RV.skin, 0, -0.62, 0.01),
+    );
+    group.add(p); return p;
+  };
+  const legL = leg(0.14), legR = leg(-0.14), armL = arm(0.34), armR = arm(-0.34);
+  return { group, legL, legR, armL, armR };
+}
+
+// ---------------------------------------------------------------- speedboat (dark, sharp, ~8 m)
+const SB = {
+  hull: std(0x1c1f24, 0.35, 0.1, { side: DS }), stripe: std(0x5b1a2e, 0.45, 0, { side: DS }), deck: std(0x3a3d42, 0.8, 0, { side: DS }),
+  inner: std(0x2a2d32, 0.7, 0, { side: DS }), glass: std(0x10181f, 0.1, 0.4, { transparent: true, opacity: 0.78 }), eng: std(0x0e0f11, 0.5, 0.2),
+};
+
+export function speedboatModel() {
+  const group = new THREE.Group();
+  const st = resample([
+    { z: -3.4, w: 1.10, yk: -0.30, yg: 0.62 }, { z: -2.2, w: 1.15, yk: -0.42, yg: 0.64 }, { z: -0.5, w: 1.12, yk: -0.50, yg: 0.66 },
+    { z: 1.2, w: 0.95, yk: -0.42, yg: 0.72 }, { z: 2.8, w: 0.60, yk: -0.20, yg: 0.80 }, { z: 3.9, w: 0.22, yk: 0.10, yg: 0.88 },
+    { z: 4.6, w: 0.01, yk: 0.45, yg: 0.94 },
+  ], 30);
+  const a = sAt(0.7), b = sAt(0.84), DECK = 0.3;
+  // flat deck outline follows the hull width at deck height
+  const sh = new THREE.Shape(), half = st.map(p => { const h = Math.min(1, Math.max(0, (DECK - p.yk) / (p.yg - p.yk))); return Math.max(0.01, p.w * Math.sin(Math.acos(1 - h)) - 0.03); });
+  sh.moveTo(-half[0], -st[0].z); for (let i = 1; i < st.length; i++) sh.lineTo(-half[i], -st[i].z);
+  for (let i = st.length - 1; i >= 0; i--) sh.lineTo(half[i], -st[i].z); sh.closePath();
+  const deck = mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), SB.deck, 0, DECK, 0);
+  const wheel = mesh(new THREE.TorusGeometry(0.14, 0.018, 8, 18).rotateX(0.5), RV.boot, 0, 1.0, 0.0);
+  group.add(
+    mesh(loft(st, [[-a, a]], 0, 16), SB.hull),
+    mesh(loft(st, [[a, b], [-b, -a]], 0, 3), SB.stripe),
+    mesh(loft(st, [[b, 1], [-1, -b]], 0, 2), SB.hull),
+    mesh(loft(st, [[-1, 1]], 0.04, 16), SB.inner),
+    mesh(rimGeo(st, 0.07), SB.hull),
+    transomMesh(st[0], 0, st[0].z, SB.hull), transomMesh(st[0], 0.04, st[0].z + 0.04, SB.inner),
+    deck,
+    mesh(RB(0.8, 0.7, 0.9, 0.12), SB.hull, 0, DECK + 0.35, 0.5),                       // centre console
+    mesh(RB(0.74, 0.46, 0.03, 0.012, 2), SB.glass, 0, DECK + 0.95, 0.9).rotateX(-0.5), // raked windscreen
+    wheel,
+    mesh(RB(1.5, 0.3, 0.4, 0.08), SB.inner, 0, DECK + 0.15, -2.55),                    // rear bench
+  );
+  for (const sx of [0.4, -0.4]) group.add(
+    mesh(RB(0.34, 0.6, 0.45, 0.1), SB.eng, sx, 0.9, -3.72),
+    mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.95, 10), SB.eng, sx, 0.2, -3.7),
+    mesh(new THREE.CapsuleGeometry(0.075, 0.25, 4, 10).rotateX(Math.PI / 2), SB.eng, sx, -0.32, -3.65),
+  );
+  return { group, helm: V(0, DECK, -0.5) };
+}
