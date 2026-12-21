@@ -144,7 +144,7 @@ export function createMission(scene, ui, game) {
       ui.say(['Someone stands at the end of the passage, in the light of the Bronze Gate. A dark red jacket: the red of porphyry.',
         'He was watching the cellar door. Now he turns and goes out to the sea, and he does not look back.']);
     } else if (step === 20) {
-      rival.depart(); game.sfx?.('speedboat'); ui.objective('Watch the dark speedboat leave the quay'); setTargets([]);
+      rival.depart(); m.boatHeard = false; ui.objective('Watch the dark speedboat leave the quay'); setTargets([]);
       ui.say(['A dark speedboat with no name on its hull. It pulls away from the quay and turns for the open sea.',
         'Porphyry: the purple stone that Rome kept for its emperors. Someone who wears its colour wants what the emperor left behind.',
         'So I am not the only one who follows the seals. They let me do the finding, and they watched.']);
@@ -171,8 +171,9 @@ export function createMission(scene, ui, game) {
     else if (m.step === 11 && near(p, sp.peristyle.x, sp.peristyle.z, 10)) go(12);
     else if (m.step === 14 && cel.inside(p.x, p.z)) go(15);
     else if (m.step === 18 && near(p, sp.cellarDoor.x, sp.cellarDoor.z, 2.6)) go(19);
-    else if (m.step === 19 && p.z > sp.bronze.z + 3) go(20);                  // out of the gate, on the Riva
+    else if (m.step === 19 && p.z > sp.bronze.z + 3 && Math.abs(p.x - sp.bronze.x) < 400) go(20);   // out of the gate, on the Riva
     else if (m.step === 20 && rival.state === 'gone') go(21);
+    if (m.step === 20 && rival.state === 'run' && !m.boatHeard) { m.boatHeard = true; game.sfx?.('speedboat'); }   // the engine starts when the boat moves
   };
 
   // What E does here, if anything: { label, run }
@@ -223,7 +224,7 @@ export function createMission(scene, ui, game) {
           ui.objective(`Light the four braziers in the order of the emperor's sun (${m.lit}/4)`); setTargets(cel.braziers.filter(q => !q.lit));
         } };
     }
-    if (m.step === 17 && near(p, sp.cellarNiche.x, sp.cellarNiche.z, 3.4)) return { label: 'Take the bronze seal', run: () => go(18) };
+    if (m.step === 17 && cel.open >= 1 && near(p, sp.cellarNiche.x, sp.cellarNiche.z, 3.4)) return { label: 'Take the bronze seal', run: () => go(18) };
     return null;
   };
   return m;

@@ -168,6 +168,7 @@ export function buildCellars(K) {
   // outside nothing is touched. The lantern hangs a little toward the camera, so the side of the hero that the player sees is lit.
   api.update = (p, dt, t, yaw = 0) => {
     const u = p.x - ox, v = p.z - oz, k = within(p.x, p.z, -3) ? smooth(-3.3, -8.5, u) : 0, e = api.env;
+    if (!k && !api.dark && Math.abs(u + 30) > 150 && !(api.open > 0 && api.open < 1)) return;   // far from the halls: nothing to animate
     if (k !== api.dark && e) {
       api.dark = k; e.hemi.intensity = lerp(e.hemi0, 0.16, k); e.sun.intensity = lerp(e.sun0, 0, k);
       e.fog.color.copy(e.fog0).lerp(NIGHT, k); e.fog.density = lerp(e.dens0, 0.028, k);
